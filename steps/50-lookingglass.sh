@@ -23,4 +23,5 @@ fi
 put /etc/systemd/system/sdr-looking-glass.service && sudo systemctl daemon-reload
 sudo systemctl enable sdr-looking-glass.service
 sudo systemctl restart sdr-looking-glass.service
-sleep 4; curl -fs -o /dev/null http://localhost:8080/ && echo "  dashboard up: http://$(hostname -I | cut -d' ' -f1):8080" || { journalctl -u sdr-looking-glass -n 20 --no-pager; exit 1; }
+for _ in $(seq 45); do curl -fs -o /dev/null http://localhost:8080/ && break; sleep 1; done   # a Pi 3 needs ~15 s to start it
+curl -fs -o /dev/null http://localhost:8080/ && echo "  dashboard up: http://$(hostname -I | cut -d' ' -f1):8080" || { journalctl -u sdr-looking-glass -n 20 --no-pager; exit 1; }

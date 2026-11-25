@@ -11,6 +11,9 @@ python3 "$CO_DIR/tools/op25_rssi_patch.py" op25/gr-op25_repeater/apps   # RSSI f
 if [ -f build/.co_built ] && [ "$(cat build/.co_built)" = "$(git rev-parse HEAD)" ]; then echo "  OP25 already built at $(git rev-parse --short HEAD)"; exit 0; fi
 rm -rf build && mkdir build && cd build
 cmake ../ > cmake.log 2>&1
-make -j3 > make.log 2>&1 || { tail -30 make.log; exit 1; }   # -j3: leave a core for the desktop; -j4 can OOM
+# -j3 on a 4 GB uConsole: leave a core for the desktop; -j4 can OOM. About 1 job per 1.2 GB of RAM
+# (a 1 GB Pi 3 gets -j1; CO_MAKE_JOBS=2 is fine there once it has 2 GB of swap).
+jobs=${CO_MAKE_JOBS:-$(awk '/MemTotal/{j=int($2/1200000); print (j<1?1:(j>3?3:j))}' /proc/meminfo)}
+make -j"$jobs" > make.log 2>&1 || { tail -30 make.log; exit 1; }
 sudo make install > install.log 2>&1 && sudo ldconfig
 git rev-parse HEAD > .co_built; echo "  OP25 built"
