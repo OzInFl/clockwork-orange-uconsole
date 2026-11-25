@@ -17,7 +17,7 @@ fi
 # pin OP25 to the AIO V2's own RTL by serial, so a second USB RTL (pager/spy apps) can't take index 0
 put /opt/clockwork-orange/lib/co_radio.py || true
 if ! grep -q '^SDR_ARGS=' /etc/default/sdr-looking-glass; then
-  sn=$(python3 /opt/clockwork-orange/lib/co_radio.py aio-serial 2>/dev/null)
+  sn=$(python3 /opt/clockwork-orange/lib/co_radio.py aio-serial 2>/dev/null || true)   # none on a plain Pi: use rtl=0
   [ -n "$sn" ] && echo "SDR_ARGS=rtl=$sn" | sudo tee -a /etc/default/sdr-looking-glass >/dev/null && echo "  OP25 pinned to AIO RTL SN $sn"
 fi
 put /etc/systemd/system/sdr-looking-glass.service && sudo systemctl daemon-reload
