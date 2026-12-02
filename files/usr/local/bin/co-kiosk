@@ -1,0 +1,12 @@
+#!/bin/bash
+# co-kiosk - the Touch View full screen: large, glanceable TRBO / P25 status with big buttons, for a station
+# touchscreen (a Raspberry Pi station starts it at login). Its Desktop button leaves full screen; this
+# launcher (icon "Touch View") brings it back. The detailed pages stay reachable from any browser on :8080.
+systemctl is-active --quiet sdr-looking-glass || sudo systemctl start sdr-looking-glass
+for _ in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:8080/touch && break; sleep 1; done
+pkill -f -- "--class=kiosk" 2>/dev/null; sleep 0.5          # one kiosk at a time
+[ -n "$WAYLAND_DISPLAY" ] && plat=(--ozone-platform=wayland) || plat=()
+exec chromium "${plat[@]}" --kiosk --class=kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
+  --no-first-run --password-store=basic --disable-features=Translate --overscroll-history-navigation=0 \
+  --check-for-update-interval=31536000 --user-data-dir="$HOME/.config/clockwork-orange/chromium-kiosk" \
+  "http://127.0.0.1:8080/touch?kiosk=1" >/tmp/co-kiosk.log 2>&1

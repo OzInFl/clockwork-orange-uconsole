@@ -1,4 +1,5 @@
-# apt packages for the Clockwork Orange base (one per line, # comments ok)
+# apt packages for the Clockwork Orange base (one per line, # comments ok). chromium: the web apps open in it
+# (Raspberry Pi OS from late 2026 no longer preinstalls a browser).
 git
 rtl-sdr
 dfu-util
@@ -8,3 +9,4 @@ python3-numpy
 python3-requests
 python3-waitress
 python3-scipy
+chromium

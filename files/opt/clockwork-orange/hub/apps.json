@@ -5,6 +5,8 @@
      "icon": "co-lookingglass", "exec": "co-lookingglass", "desktop": true, "web": "http://{host}:8080/"},
     {"id": "trbo", "name": "TRBO Monitor", "desc": "MOTOTRBO / DMR repeaters + Capacity Max: live calls, GPS map, traffic + usage logging", "group": "Trunking",
      "icon": "co-trbo", "exec": "co-trbo", "desktop": true, "web": "http://{host}:8080/trbo"},
+    {"id": "kiosk", "name": "Touch View", "desc": "Large touchscreen view: on the air now, today's totals, speaker, TRBO/P25 switch", "group": "Trunking",
+     "icon": "co-kiosk", "exec": "co-kiosk", "desktop": true, "web": "http://{host}:8080/touch"},
     {"id": "ccviewer", "name": "CC Viewer", "desc": "P25 control channel info, seek + radio watch", "group": "Trunking",
      "icon": "co-ccviewer", "exec": "co-ccviewer", "desktop": true, "web": "http://{host}:8080/cc"},
     {"id": "sdrpp", "name": "SDR++", "desc": "Wideband receiver + waterfall", "group": "Receivers",
