@@ -17,17 +17,22 @@ desk() {  # id name comment icon exec
     "$2" "$3" "$4" "$5" "$1" | sudo tee "$A/co-$1.desktop" >/dev/null
 }
 desk hub "Clockwork Orange" "uConsole RF suite launcher" co-hub co-hub
-python3 - "$A" <<'PY' | while IFS=$'\t' read -r id name desc icon d; do desk "$id" "$name" "$desc" "$icon" "co-launch $id"; done
-import json; [print("\t".join([a["id"], a["name"], a["desc"], a["icon"], "1" if a.get("desktop") else "0"]))
- for a in json.load(open("/opt/clockwork-orange/hub/apps.json"))["apps"]]
+# only apps installed on this machine, as in the Hub (a plain Raspberry Pi has just the Looking Glass apps)
+apps_tsv() {
+  python3 - <<'PY'
+import json, os, shlex, shutil
+for a in json.load(open("/opt/clockwork-orange/hub/apps.json"))["apps"]:
+    if all(shutil.which(x) for x in [shlex.split(os.path.expandvars(a["exec"]))[0]] + ([a["needs"]] if a.get("needs") else [])):
+        print("\t".join([a["id"], a["name"], a["desc"], a["icon"], "1" if a.get("desktop") else "0"]))
 PY
+}
+apps_tsv | while IFS=$'\t' read -r id name desc icon d; do desk "$id" "$name" "$desc" "$icon" "co-launch $id"; done
 sudo update-desktop-database -q "$A" 2>/dev/null || true
 
 # desktop icons (hub + apps flagged "desktop"); quick_exec stops pcmanfm's "execute this file?" prompt
 mkdir -p "$HOME/Desktop"; rm -f "$HOME/Desktop"/co-*.desktop
 cp "$A/co-hub.desktop" "$HOME/Desktop/"
-python3 -c 'import json;[print(a["id"]) for a in json.load(open("/opt/clockwork-orange/hub/apps.json"))["apps"] if a.get("desktop")]' \
-  | while read -r id; do cp "$A/co-$id.desktop" "$HOME/Desktop/"; done
+apps_tsv | while IFS=$'\t' read -r id name desc icon d; do if [ "$d" = 1 ]; then cp "$A/co-$id.desktop" "$HOME/Desktop/"; fi; done
 chmod +x "$HOME/Desktop"/co-*.desktop
 C="$HOME/.config/libfm/libfm.conf"; mkdir -p "$(dirname "$C")"; [ -f "$C" ] || printf '[config]\n' > "$C"
 grep -q '^quick_exec=' "$C" && sed -i 's/^quick_exec=.*/quick_exec=1/' "$C" || sed -i '/^\[config\]/a quick_exec=1' "$C"

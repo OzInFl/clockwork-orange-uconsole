@@ -22,8 +22,10 @@ def load_apps():
         return json.load(f)
 
 def installed(a):
-    """The app's program is on this machine (a plain Raspberry Pi has only some of the suite)."""
-    return bool(shutil.which(shlex.split(os.path.expandvars(a["exec"]))[0]))
+    """The app's program (and "needs": a service binary, or co-rail = uConsole-only) is on this machine.
+    A plain Raspberry Pi has only some of the suite."""
+    progs = [shlex.split(os.path.expandvars(a["exec"]))[0]] + ([a["needs"]] if a.get("needs") else [])
+    return all(shutil.which(p) for p in progs)
 
 def visible_apps():
     d = load_apps(); d["apps"] = [a for a in d["apps"] if installed(a)]

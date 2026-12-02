@@ -26,7 +26,7 @@
     {"id": "aprs", "name": "APRS Monitor", "desc": "Live APRS map, stations, weather + messages (144.390, RX)", "group": "Decoders",
      "icon": "co-aprs", "exec": "co-aprs", "web": "http://{host}:8094/", "desktop": true},
     {"id": "meshtastic", "name": "Meshtastic", "desc": "Mesh chat + map (web client)", "group": "Mesh",
-     "icon": "co-meshtastic", "exec": "co-meshtastic-web", "desktop": true, "web": "https://{host}:9443/"},
+     "icon": "co-meshtastic", "exec": "co-meshtastic-web", "needs": "meshtasticd", "desktop": true, "web": "https://{host}:9443/"},
     {"id": "meshcore", "name": "MeshCore", "desc": "Companion node + analyzer", "group": "Mesh",
      "icon": "meshcore-console", "exec": "meshcore-console", "lora": true, "desktop": true},
     {"id": "sonde", "name": "Radiosondes", "desc": "NWS weather balloons 400-406 MHz: track + map (auto_rx)", "group": "Navigation",
@@ -42,6 +42,6 @@
     {"id": "btop", "name": "System Monitor", "desc": "CPU, memory, processes", "group": "System",
      "icon": "co-system", "exec": "btop", "terminal": true},
     {"id": "update", "name": "Update Suite", "desc": "Install the latest Clockwork Orange release", "group": "System",
-     "icon": "co-update", "exec": "co-update", "terminal": true}
+     "icon": "co-update", "exec": "co-update", "needs": "co-rail", "terminal": true}
   ]
 }
