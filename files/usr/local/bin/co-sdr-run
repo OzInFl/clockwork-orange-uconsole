@@ -7,4 +7,37 @@ resume() { [ "$was" = active ] && { echo "[co] resuming SDR Looking Glass"; sudo
 trap resume EXIT
 trap 'exit 129' HUP TERM INT
 [ "$was" = active ] && { echo "[co] pausing SDR Looking Glass to free the SDR"; sudo systemctl stop sdr-looking-glass; sleep 1; }
+
+# First use of SDR++ / GQRX: point them at this station's RTL. SDR++ with no source chosen opens on the
+# first one in its list (Airspy) and shows nothing; GQRX with no config opens on a device dialog. A source
+# or device the user has picked is left alone.
+sn=$(sed -n 's/^SDR_ARGS=rtl=//p' /etc/default/sdr-looking-glass 2>/dev/null | tr -d '"' | head -1)
+case "${1##*/}" in
+  sdrpp)
+    c=~/.config/sdrpp/config.json
+    [ -f "$c" ] && python3 - "$c" "$sn" <<'EOF' || true
+import json, os, sys, glob
+path, sn = sys.argv[1], sys.argv[2]
+c = json.load(open(path))
+if c.get("source"): sys.exit(0)
+c["source"] = "RTL-SDR"
+json.dump(c, open(path, "w"), indent=4)
+r_path = os.path.join(os.path.dirname(path), "rtl_sdr_config.json")
+if sn and os.path.exists(r_path):                 # pick our dongle by serial if SDR++ has seen it
+    r = json.load(open(r_path))
+    dev = next((d for d in (r.get("devices") or {}) if d.endswith("[%s]" % sn)), None)
+    if dev and not r.get("device"):
+        r["device"] = dev; json.dump(r, open(r_path, "w"), indent=4)
+print("[co] SDR++ source set to RTL-SDR")
+EOF
+    ;;
+  gqrx)
+    c=~/.config/gqrx/default.conf
+    if [ ! -f "$c" ]; then
+      mkdir -p ~/.config/gqrx
+      printf '[General]\nconfigversion=2\ncrashed=false\n\n[input]\ndevice="rtl=%s"\nsample_rate=2400000\n' "${sn:-0}" > "$c"
+      echo "[co] GQRX set to rtl=${sn:-0}"
+    fi
+    ;;
+esac
 "$@"
