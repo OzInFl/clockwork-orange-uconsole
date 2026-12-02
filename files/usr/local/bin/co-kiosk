@@ -5,6 +5,11 @@
 systemctl is-active --quiet sdr-looking-glass || sudo systemctl start sdr-looking-glass
 for _ in $(seq 60); do curl -fs -o /dev/null http://127.0.0.1:8080/touch && break; sleep 1; done
 pkill -f -- "--class=kiosk" 2>/dev/null; sleep 0.5          # one kiosk at a time
+# started from SSH or a service (no session env): use the logged-in desktop's Wayland display
+if [ -z "$WAYLAND_DISPLAY$DISPLAY" ]; then
+  export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+  [ -S "$XDG_RUNTIME_DIR/wayland-0" ] && export WAYLAND_DISPLAY=wayland-0
+fi
 [ -n "$WAYLAND_DISPLAY" ] && plat=(--ozone-platform=wayland) || plat=()
 exec chromium "${plat[@]}" --kiosk --class=kiosk --noerrdialogs --disable-infobars --disable-session-crashed-bubble \
   --no-first-run --password-store=basic --disable-features=Translate --overscroll-history-navigation=0 \
