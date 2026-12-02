@@ -7,7 +7,7 @@
 Binds to localhost only: /api/launch runs programs, so it must never be reachable from the LAN.
 Stdlib only, so it works before/without any pip installs.
 """
-import json, os, glob, shlex, socket, subprocess, sys, time, threading, urllib.request
+import json, os, glob, shlex, shutil, socket, subprocess, sys, time, threading, urllib.request
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +20,14 @@ SLUG = os.environ.get("CO_REPO_SLUG", "OzInFl/clockwork-orange-uconsole")   # wh
 def load_apps():
     with open(os.path.join(HERE, "apps.json")) as f:
         return json.load(f)
+
+def installed(a):
+    """The app's program is on this machine (a plain Raspberry Pi has only some of the suite)."""
+    return bool(shutil.which(shlex.split(os.path.expandvars(a["exec"]))[0]))
+
+def visible_apps():
+    d = load_apps(); d["apps"] = [a for a in d["apps"] if installed(a)]
+    return d
 
 def app_by_id(aid):
     return next((a for a in load_apps()["apps"] if a["id"] == aid), None)
@@ -101,8 +109,11 @@ def versions():
 
 def status():
     rails = {}
-    for n in RAILS:
-        rails[n] = _sh("co-rail", n, "status").endswith(" on")
+    if shutil.which("co-rail"):                          # the uConsole AIO V2 board only
+        for n in RAILS:
+            rails[n] = _sh("co-rail", n, "status").endswith(" on")
+    svcs = {k: _sh("systemctl", "is-active", u) for k, u in SERVICES.items()
+            if _sh("systemctl", "show", "-p", "LoadState", "--value", u) != "not-found"}
     cap = _read("/sys/class/power_supply/axp20x-battery/capacity")
     temp = _read("/sys/class/thermal/thermal_zone0/temp")
     return {"time": time.strftime("%H:%M"), "host": socket.gethostname(),
@@ -111,8 +122,8 @@ def status():
             "charging": _read("/sys/class/power_supply/axp22x-ac/online") == "1",
             "temp": round(int(temp) / 1000, 1) if temp and temp.isdigit() else None,
             "load": _read("/proc/loadavg", "").split(" ")[0],
-            "rails": rails, "services": {k: _sh("systemctl", "is-active", u) for k, u in SERVICES.items()},
-            "gps": gps_status(), "versions": versions(),
+            "rails": rails, "services": svcs,
+            "gps": gps_status() if shutil.which("gpsd") else None, "versions": versions(),
             "apps_mtime": os.path.getmtime(os.path.join(HERE, "apps.json"))}
 
 # ------------------------------------------------------------------ icons
@@ -142,7 +153,7 @@ class H(BaseHTTPRequestHandler):
         p = self.path.split("?")[0]
         if p == "/":
             with open(os.path.join(HERE, "index.html"), "rb") as f: return self._send(200, f.read(), "text/html; charset=utf-8")
-        if p == "/apps.json": return self._send(200, load_apps())
+        if p == "/apps.json": return self._send(200, visible_apps())
         if p == "/api/status": return self._send(200, status())
         if p.startswith("/icon/"):
             f = find_icon(os.path.basename(p[6:]))

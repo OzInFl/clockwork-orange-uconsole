@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clockwork Orange</title>
 <style>
+  [hidden]{display:none!important}
   :root {
     --bg: #14110f; --panel: #1d1916; --panel-2: #262019; --line: #3a3027;
     --text: #f3ece4; --muted: #a8998a; --accent: #ff7a1a; --accent-2: #ffb066;
@@ -104,12 +105,12 @@
       <div id="svcs"></div>
       <div class="hint" style="text-align:left;margin-top:6px">SDR / LoRa apps pause the service holding that radio and resume it on exit.</div>
     </div>
-    <div class="card">
+    <div class="card" id="railCard">
       <h3>AIO V2 power</h3>
       <div id="rails"></div>
     </div>
     <div class="card">
-      <h3>GPS</h3>
+      <h3 id="gpsHead">GPS</h3>
       <div class="kv" id="gps"></div>
     </div>
     <div class="card">
@@ -186,6 +187,8 @@ function renderStatus(s) {
       <button class="btn" data-svc="${k}" data-act="${on ? "stop" : "start"}">${on ? "Stop" : "Start"}</button></div>`;
   }).join("");
   document.querySelectorAll("#svcs .btn").forEach(b => b.onclick = () => post(`/api/svc/${b.dataset.svc}/${b.dataset.act}`));
+  $("#railCard").hidden = !Object.keys(s.rails).length;       // no AIO V2 board (plain Raspberry Pi)
+  $("#gpsHead").parentElement.hidden = !s.gps;
   $("#rails").innerHTML = Object.entries(s.rails).map(([k, on]) =>
     `<div class="row"><span><span class="dot ${on ? "on" : ""}"></span>${RAIL_NAMES[k] || k}</span>
      <button class="switch" role="switch" aria-label="${RAIL_NAMES[k]} power" aria-checked="${on}" data-rail="${k}"></button></div>`).join("");
