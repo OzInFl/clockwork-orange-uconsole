@@ -53,5 +53,14 @@ put /etc/systemd/system/gpsd.service.d/co-gps-init.conf && sudo systemctl daemon
 sudo systemctl reset-failed gpsd.service 2>/dev/null || true   # clear a start-limit-hit from a bad options file
 sudo systemctl restart gpsd.socket gpsd.service || true
 sudo systemctl enable gpsd.socket gpsd.service
+# Time: no RTC on the uConsole, so in the field the clock is whatever was last saved. chrony (replaces
+# systemd-timesyncd) takes GPS time from gpsd's shared memory and network time when online; fake-hwclock saves the
+# time hourly and at shutdown so a cold boot starts close, not at the image's build date.
+if ! dpkg -s chrony fake-hwclock >/dev/null 2>&1; then
+  sudo apt-get install -y -qq chrony fake-hwclock
+fi
+if put /etc/chrony/conf.d/clockwork-orange.conf; then sudo systemctl restart chrony; fi
+sudo systemctl enable --now chrony fake-hwclock-save.timer >/dev/null 2>&1 || true
+sudo fake-hwclock save 2>/dev/null || true
 for f in co-sdr-run co-aprs; do put /usr/local/bin/$f 0755 || true; done
 echo "  tools: $(for c in sdrpp gqrx CubicSDR inspectrum rtl_433 readsb direwolf cgps; do command -v $c >/dev/null && printf '%s ' $c || printf '!%s ' $c; done)"
